@@ -814,13 +814,40 @@ async function loadStats() {
 
 // NOTIFICATION PLACEHOLDER
 
-bind("enableNotifications", "click", () => {
-  setText(
-    "notifStatus",
-    "Push notification के लिए Firebase Cloud Messaging का अलग सेटअप बाकी है।"
-  );
-});
+bind("enableNotifications", "click", async () => {
+  try {
+    if (!auth.currentUser) throw new Error("पहले लॉगिन करें।");
 
+    if (!("serviceWorker" in navigator) || !("Notification" in window)) {
+      throw new Error("इस ब्राउज़र में नोटिफिकेशन सपोर्ट नहीं है।");
+    }
+
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      throw new Error("नोटिफिकेशन की अनुमति नहीं मिली।");
+    }
+
+    const swRegistration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+
+    const token = await getToken(messaging, {
+      vapidKey: VAPID_KEY,
+      serviceWorkerRegistration: swRegistration
+    });
+
+    if (!token) throw new Error("FCM टोकन नहीं मिला।");
+
+    await setDoc(doc(db, "users", auth.currentUser.uid), {
+      fcmToken: token,
+      notificationsEnabled: true,
+      notificationUpdatedAt: serverTimestamp()
+    }, { merge: true });
+
+    setText("notifStatus", "नोटिफिकेशन चालू हो गए।");
+  } catch (e) {
+    console.error("FCM setup error:", e);
+    setText("notifStatus", "नोटिफिकेशन चालू नहीं हुए: " + e.message);
+  }
+});
 
 // INITIAL SETTINGS LOAD
 
