@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="hi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1430">
 <title>मटका गुरुजी गेसिंग</title>
 <link rel="stylesheet" href="/style.css">
@@ -9,54 +10,117 @@
 <body>
 <header class="top">
   <a class="brand" href="#"><span>🪷</span><span>मटका गुरुजी<small>MATKA GURUJI GUESSING</small></span></a>
-  <nav><button data-view="home">होम</button><button data-view="account">लॉगिन / अकाउंट</button><button data-view="admin">एडमिन</button></nav>
+  <nav>
+    <button data-view="home">होम</button>
+    <button data-view="account">लॉगिन / अकाउंट</button>
+    <button data-view="admin">एडमिन</button>
+  </nav>
 </header>
+
 <main>
-  <section class="hero">
-    <div><p class="eyebrow">WELCOME TO OUR COMMUNITY</p><h1>मटका गुरुजी गेसिंग</h1>
+<section class="hero">
+  <div>
+    <p class="eyebrow">WELCOME TO OUR COMMUNITY</p>
+    <h1>मटका गुरुजी गेसिंग</h1>
     <p>नई पोस्ट, अपडेट और कम्युनिटी जानकारी — एक ही जगह।</p>
-    <div class="chips"><span>✨ नई पोस्ट</span><span>💬 कमेंट</span><span>🔔 नोटिफिकेशन</span></div></div>
-  </section>
-  <section id="home" class="layout view">
-    <div class="panel"><div class="section-head"><h2>📰 ताज़ा पोस्ट</h2><button id="refreshPosts" class="ghost">रिफ्रेश</button></div><div id="posts"><p class="muted">पोस्ट लोड हो रही हैं…</p></div></div>
-    <aside class="panel side">
-      <h2>🔔 नोटिफिकेशन</h2><p class="muted">नई पोस्ट की सूचना पाने के लिए नोटिफिकेशन अनुमति दें।</p>
-      <button id="enableNotifications" class="primary">नोटिफिकेशन चालू करें</button><p id="notifStatus" class="small muted">ब्राउज़र अनुमति और Firebase Messaging सेटअप आवश्यक है।</p>
-      <hr><h2>🔗 हमारे चैनल</h2>
-      <a id="whatsappLink" class="linkbtn" href="#" target="_blank" rel="noopener">WhatsApp चैनल</a>
-      <a id="telegramLink" class="linkbtn" href="#" target="_blank" rel="noopener">Telegram चैनल</a>
-      <a id="contactLink" class="linkbtn" href="#" target="_blank" rel="noopener">📞 सीधे WhatsApp चैट</a>
-    </aside>
-  </section>
-  <section id="account" class="panel view hidden">
-    <h2>👤 यूज़र अकाउंट</h2><p class="muted">ईमेल और पासवर्ड से लॉगिन। OTP नहीं है।</p>
+    <div class="chips"><span>✨ नई पोस्ट</span><span>💬 कमेंट</span><span>🔔 नोटिफिकेशन</span></div>
+  </div>
+</section>
+
+<section id="home" class="layout view">
+  <div class="panel">
+    <div class="section-head"><h2>📰 ताज़ा पोस्ट</h2><button id="refreshPosts" class="ghost">रिफ्रेश</button></div>
+    <div id="posts"><p class="muted">पोस्ट लोड हो रही हैं…</p></div>
+  </div>
+  <aside class="panel side">
+    <h2>🔔 नोटिफिकेशन</h2>
+    <p class="muted">नई पोस्ट की सूचना पाने के लिए नोटिफिकेशन अनुमति दें।</p>
+    <button id="enableNotifications" class="primary">नोटिफिकेशन चालू करें</button>
+    <p id="notifStatus" class="small muted">ब्राउज़र अनुमति और Firebase Messaging सेटअप आवश्यक है।</p>
+    <hr><h2>🔗 हमारे चैनल</h2>
+    <a id="whatsappLink" class="linkbtn" href="#" target="_blank" rel="noopener">WhatsApp चैनल</a>
+    <a id="telegramLink" class="linkbtn" href="#" target="_blank" rel="noopener">Telegram चैनल</a>
+    <a id="contactLink" class="linkbtn" href="#" target="_blank" rel="noopener">📞 सीधे WhatsApp चैट</a>
+  </aside>
+</section>
+
+<section id="account" class="panel view hidden">
+  <h2>👤 यूज़र अकाउंट</h2>
+  <p class="muted">ईमेल और पासवर्ड से लॉगिन। OTP नहीं है।</p>
+
+  <div class="actions">
+    <button id="showLogin" class="primary" type="button">लॉगिन</button>
+    <button id="showRegister" type="button">नया अकाउंट बनाएँ</button>
+  </div>
+
+  <div id="loginForm">
+    <h3>लॉगिन करें</h3>
     <div class="formgrid">
-      <label>नाम<input id="name" autocomplete="name" placeholder="आपका नाम"></label>
-      <label>मोबाइल नंबर<input id="phone" autocomplete="tel" placeholder="मोबाइल नंबर"></label>
-      <label>ईमेल / Gmail<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com"></label>
-      <label>पासवर्ड<input id="password" type="password" autocomplete="current-password" placeholder="कम से कम 8 अक्षर"></label>
+      <label>ईमेल / Gmail
+        <input id="loginEmail" type="email" autocomplete="email" placeholder="name@gmail.com">
+      </label>
+      <label>पासवर्ड
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="अपना पासवर्ड">
+      </label>
     </div>
-    <div class="actions"><button id="register" class="primary">नया अकाउंट बनाएँ</button><button id="login">लॉगिन</button><button id="logout" class="ghost">लॉगआउट</button></div>
-    <p id="authStatus" class="small muted">आप लॉगिन नहीं हैं।</p>
-  </section>
-  <section id="admin" class="panel view hidden">
-    <h2>🛡️ एडमिन पैनल</h2><p class="muted">एडमिन सुविधा आपके UID को allowlist में जोड़ने के बाद ही सक्रिय होगी।</p>
-    <div id="adminLocked" class="notice">एडमिन एक्सेस के लिए पहले यूज़र अकाउंट बनाएँ और अपना Firebase Auth UID सेटअप निर्देशों के अनुसार allowlist में जोड़ें।</div>
-    <div id="adminTools" class="hidden">
-      <h3>नई पोस्ट प्रकाशित करें</h3>
-      <label>शीर्षक<input id="postTitle" placeholder="पोस्ट का शीर्षक"></label>
-      <label>पोस्ट का टेक्स्ट<textarea id="postBody" rows="5" placeholder="अपनी पोस्ट लिखें…"></textarea></label>
-      <label>फोटो (वैकल्पिक)<input id="postImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-      <button id="publish" class="primary">पोस्ट प्रकाशित करें</button>
-      <hr><h3>चैनल और संपर्क लिंक</h3>
-      <label>WhatsApp चैनल URL<input id="setWhatsapp" placeholder="https://whatsapp.com/channel/..."></label>
-      <label>Telegram चैनल URL<input id="setTelegram" placeholder="https://t.me/..."></label>
-      <label>WhatsApp नंबर देश कोड सहित<input id="setContact" placeholder="919876543210"></label>
-      <button id="saveSettings" class="primary">लिंक सेव करें</button>
-      <hr><h3>डैशबोर्ड आँकड़े</h3><div class="stats"><div><b id="userCount">—</b><span>यूज़र प्रोफाइल</span></div><div><b id="postCount">—</b><span>कुल पोस्ट</span></div></div>
+    <div class="actions">
+      <button id="login" class="primary" type="button">लॉगिन करें</button>
     </div>
-  </section>
-  <footer>MATKA GURUJI GUESSING · सूचना एवं मनोरंजन कम्युनिटी · वास्तविक धनराशि के दांव या लेन-देन की सुविधा नहीं</footer>
+  </div>
+
+  <div id="registerForm" class="hidden">
+    <h3>नया अकाउंट बनाएँ</h3>
+    <div class="formgrid">
+      <label>नाम
+        <input id="name" autocomplete="name" placeholder="आपका नाम">
+      </label>
+      <label>मोबाइल नंबर
+        <input id="phone" autocomplete="tel" placeholder="मोबाइल नंबर">
+      </label>
+      <label>ईमेल / Gmail
+        <input id="email" type="email" autocomplete="email" placeholder="name@gmail.com">
+      </label>
+      <label>पासवर्ड
+        <input id="password" type="password" autocomplete="new-password" placeholder="कम से कम 8 अक्षर">
+      </label>
+    </div>
+    <div class="actions">
+      <button id="register" class="primary" type="button">अकाउंट बनाएँ</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="logout" class="ghost" type="button">लॉगआउट</button>
+  </div>
+  <p id="authStatus" class="small muted">आप लॉगिन नहीं हैं।</p>
+</section>
+
+<section id="admin" class="panel view hidden">
+  <h2>🛡️ एडमिन पैनल</h2>
+  <p class="muted">एडमिन सुविधा आपके UID को allowlist में जोड़ने के बाद ही सक्रिय होगी।</p>
+  <div id="adminLocked" class="notice">एडमिन एक्सेस के लिए पहले यूज़र अकाउंट बनाएँ और अपना Firebase Auth UID सेटअप निर्देशों के अनुसार allowlist में जोड़ें।</div>
+  <div id="adminTools" class="hidden">
+    <h3>नई पोस्ट प्रकाशित करें</h3>
+    <label>शीर्षक<input id="postTitle" placeholder="पोस्ट का शीर्षक"></label>
+    <label>पोस्ट का टेक्स्ट<textarea id="postBody" rows="5" placeholder="अपनी पोस्ट लिखें…"></textarea></label>
+    <label>फोटो (वैकल्पिक)<input id="postImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+    <button id="publish" class="primary">पोस्ट प्रकाशित करें</button>
+    <hr><h3>चैनल और संपर्क लिंक</h3>
+    <label>WhatsApp चैनल URL<input id="setWhatsapp" placeholder="https://whatsapp.com/channel/..."></label>
+    <label>Telegram चैनल URL<input id="setTelegram" placeholder="https://t.me/..."></label>
+    <label>WhatsApp नंबर देश कोड सहित<input id="setContact" placeholder="919876543210"></label>
+    <button id="saveSettings" class="primary">लिंक सेव करें</button>
+    <hr><h3>डैशबोर्ड आँकड़े</h3>
+    <div class="stats">
+      <div><b id="userCount">—</b><span>यूज़र प्रोफाइल</span></div>
+      <div><b id="postCount">—</b><span>कुल पोस्ट</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>MATKA GURUJI GUESSING · सूचना एवं मनोरंजन कम्युनिटी · वास्तविक धनराशि के दांव या लेन-देन की सुविधा नहीं</footer>
 </main>
+
 <script type="module" src="/app.js"></script>
-</body></html>
+</body>
+</html>
