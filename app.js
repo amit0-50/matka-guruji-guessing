@@ -654,7 +654,7 @@ onAuthStateChanged(auth, async user => {
   );
 
   const admin = isAdmin();
-
+  $("adminNav")?.classList.toggle("hidden", !admin);
   $("adminTools")?.classList.toggle("hidden", !admin);
   $("adminLocked")?.classList.toggle("hidden", admin);
 
