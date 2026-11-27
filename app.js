@@ -32,7 +32,10 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-
+function setText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
 const ADMIN_UIDS = ["ztbocL05miORvmWJucdEUhSX7C42"];
 
 const SUPABASE_URL = "https://yfbtnxvxjbdstbzzwspx.supabase.co";
