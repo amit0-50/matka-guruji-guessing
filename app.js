@@ -1,5 +1,10 @@
 
 import { firebaseConfig } from "./firebase-config.js";
+import {
+  getMessaging,
+  getToken,
+  onMessage
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 console.log("MATKA GURUJI JS LOADED");
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
