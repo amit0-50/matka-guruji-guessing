@@ -87,13 +87,27 @@ async function loadPosts() {
   Number(!!b.data().pinned) - Number(!!a.data().pinned)
 );
     const postIds = [];
+    if (!sessionStorage.getItem("viewedPosts")) {
+  sessionStorage.setItem("viewedPosts", JSON.stringify([]));
+}
+
+const viewedPosts = JSON.parse(sessionStorage.getItem("viewedPosts"));
 
     sortedPosts.forEach(d => {
       const p = d.data();
+      const views = Number(p.views || 0);
       const isAdmin = currentUser && ADMIN_UIDS.includes(currentUser.uid);
       postIds.push(d.id);
+      if (!viewedPosts.includes(d.id)) {
+  updateDoc(doc(db, "posts", d.id), {
+    views: increment(1)
+  }).then(() => {
+    viewedPosts.push(d.id);
+    sessionStorage.setItem("viewedPosts", JSON.stringify(viewedPosts));
+  }).catch(console.error);
+}
 
-      const el = document.createElement("article");
+     const el = document.createElement("article");
       el.className = "post";
       el.innerHTML = `
         <div class="postmeta">
@@ -101,6 +115,7 @@ async function loadPosts() {
           <span>${p.createdAt?.toDate ? p.createdAt.toDate().toLocaleString("hi-IN") : "नई पोस्ट"}</span>
         </div>
         <h3>${esc(p.title)}</h3>
+        <p class="post-views">👁️ ${views} Views</p>
         <p>${esc(p.body)}</p>
         ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="पोस्ट फोटो">` : ""}
         
