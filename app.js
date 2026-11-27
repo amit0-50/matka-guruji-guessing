@@ -506,11 +506,13 @@ async function loadComments(postId) {
             }).join("")}
           </div>
 
-          <textarea id="reply-input-${esc(comment.id)}" rows="2"
-            placeholder="रिप्लाई लिखें…"></textarea>
+          ${isAdmin() ? `
+  <textarea id="reply-input-${esc(comment.id)}" rows="2"
+    placeholder="रिप्लाई लिखें…"></textarea>
 
-          <button data-reply-comment="${esc(comment.id)}"
-            data-post="${esc(postId)}">रिप्लाई भेजें</button>
+  <button data-reply-comment="${esc(comment.id)}"
+    data-post="${esc(postId)}">रिप्लाई भेजें</button>
+` : ""}
         </div>
       `;
     }).join("");
