@@ -37,6 +37,9 @@ import {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const messaging = getMessaging(app);
+
+const VAPID_KEY = "BMovtu0krR5JwUgLneidYdZlUtk4k3xWuKA-eI9APUHCSPCgM5TShwKodPiJmzOX_3P8FrDM9_mAytvPLjb1lAA";
 const $ = id => document.getElementById(id);
 function setText(id, value) {
   const element = $(id);
