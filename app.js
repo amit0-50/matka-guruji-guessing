@@ -83,10 +83,14 @@ async function loadPosts() {
     }
 
     box.innerHTML = "";
+    const sortedPosts = snap.docs.sort((a, b) =>
+  Number(!!b.data().pinned) - Number(!!a.data().pinned)
+);
     const postIds = [];
 
-    snap.forEach(d => {
+    sortedPosts.forEach(d => {
       const p = d.data();
+      const isAdmin = currentUser && ADMIN_UIDS.includes(currentUser.uid);
       postIds.push(d.id);
 
       const el = document.createElement("article");
@@ -99,11 +103,18 @@ async function loadPosts() {
         <h3>${esc(p.title)}</h3>
         <p>${esc(p.body)}</p>
         ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="पोस्ट फोटो">` : ""}
-        <div class="postactions">
-          <button data-copy="${esc(d.id)}">📋 Copy</button>
-          <button data-share="${esc(d.id)}">↗ Share</button>
-          <button data-like="${esc(d.id)}">❤️ Like ${p.likes || 0}</button>
-        </div>
+        
+<div class="postactions">
+  <button data-copy="${esc(d.id)}">📋 Copy</button>
+  <button data-share="${esc(d.id)}">↗ Share</button>
+  <button data-like="${esc(d.id)}">❤️ Like ${p.likes || 0}</button>
+  ${isAdmin ? `
+    <button data-edit-post="${esc(d.id)}">✏️ Edit</button>
+    <button data-delete-post="${esc(d.id)}">🗑️ Delete</button>
+    <button data-pin-post="${esc(d.id)}">${p.pinned ? "📌 Unpin" : "📌 Pin"}</button>
+  ` : ""}
+</div>
+
         <div class="comments-area">
           <h3>💬 कमेंट और रिप्लाई</h3>
           <div id="comments-${esc(d.id)}">लोड हो रहे हैं…</div>
@@ -149,6 +160,70 @@ async function loadPosts() {
     });
 
     box.querySelectorAll("[data-like]").forEach(b => {
+      
+    // EDIT POST
+    box.querySelectorAll("[data-edit-post]").forEach(b => {
+      b.onclick = async () => {
+        const postId = b.dataset.editPost;
+        const postDoc = await getDoc(doc(db, "posts", postId));
+        if (!postDoc.exists()) return alert("पोस्ट नहीं मिली।");
+
+        const post = postDoc.data();
+        const title = prompt("नया शीर्षक लिखें:", post.title || "");
+        if (title === null) return;
+
+        const body = prompt("नया पोस्ट टेक्स्ट लिखें:", post.body || "");
+        if (body === null || !title.trim() || !body.trim()) {
+          return alert("शीर्षक और टेक्स्ट खाली नहीं हो सकते।");
+        }
+
+        try {
+          await updateDoc(doc(db, "posts", postId), {
+            title: title.trim(),
+            body: body.trim()
+          });
+          await loadPosts();
+          alert("पोस्ट अपडेट हो गई।");
+        } catch (e) {
+          alert("पोस्ट अपडेट नहीं हुई: " + e.message);
+        }
+      };
+    });
+
+    // DELETE POST
+    box.querySelectorAll("[data-delete-post]").forEach(b => {
+      b.onclick = async () => {
+        if (!confirm("क्या आप यह पोस्ट डिलीट करना चाहते हैं?")) return;
+
+        try {
+          await deleteDoc(doc(db, "posts", b.dataset.deletePost));
+          await loadPosts();
+          alert("पोस्ट डिलीट हो गई।");
+        } catch (e) {
+          alert("पोस्ट डिलीट नहीं हुई: " + e.message);
+        }
+      };
+    });
+
+    // PIN / UNPIN POST
+    box.querySelectorAll("[data-pin-post]").forEach(b => {
+      b.onclick = async () => {
+        try {
+          const postId = b.dataset.pinPost;
+          const postDoc = await getDoc(doc(db, "posts", postId));
+          if (!postDoc.exists()) return;
+
+          await updateDoc(doc(db, "posts", postId), {
+            pinned: !postDoc.data().pinned
+          });
+
+          await loadPosts();
+        } catch (e) {
+          alert("Pin बदल नहीं पाया: " + e.message);
+        }
+      };
+    });
+      
       b.onclick = async () => {
         if (!auth.currentUser) return alert("Like करने के लिए लॉगिन करें।");
         try {
