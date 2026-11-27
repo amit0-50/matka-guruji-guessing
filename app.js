@@ -6,7 +6,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstati
 
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app), storage=getStorage(app);
 const $=id=>document.getElementById(id);
-const ADMIN_UIDS=[]; // अपनी Firebase Auth UID यहाँ जोड़ें; साथ में firestore.rules में भी जोड़ें।
+const ADMIN_UIDS=[ztbocL05miORvmWJucdEUhSX7C42]; // अपनी Firebase Auth UID यहाँ जोड़ें; साथ में firestore.rules में भी जोड़ें।
 let currentUser=null, siteSettings={whatsapp:"",telegram:"",contact:""};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function view(id){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==id));}
