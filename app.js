@@ -746,7 +746,31 @@ bind("publish", "click", async () => {
       createdAt: serverTimestamp(),
       createdBy: currentUser.uid
     });
+try {
+  const idToken = await auth.currentUser.getIdToken();
 
+  const notificationResponse = await fetch(
+    "https://yfbtnxvxjbdstbzzwspx.supabase.co/functions/v1/send-notifications",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${idToken}`,
+        "apikey": "sb_publishable_E4-BiiPOZDLcBZkf6UnR8g_XLVcxLCj"
+      },
+      body: JSON.stringify({
+        title: "मटका गुरुजी",
+        body: "नई पोस्ट आ गई है। वेबसाइट खोलकर देखें।"
+      })
+    }
+  );
+
+  if (!notificationResponse.ok) {
+    throw new Error("Notification request failed");
+  }
+} catch (error) {
+  console.error("Notification error:", error);
+}
     $("postTitle").value = "";
     $("postBody").value = "";
     $("postImage").value = "";
