@@ -1,13 +1,31 @@
 
 import { firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
 import {
-  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  onAuthStateChanged, signOut, updateProfile
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut,
+  updateProfile
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
 import {
-  getFirestore, collection, addDoc, getDocs, query, orderBy, where,
-  serverTimestamp, doc, setDoc, getDoc, increment, updateDoc, deleteDoc
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  where,
+  serverTimestamp,
+  doc,
+  setDoc,
+  getDoc,
+  increment,
+  updateDoc,
+  deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
@@ -16,6 +34,7 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
 const ADMIN_UIDS = ["ztbocL05miORvmWJucdEUhSX7C42"];
+
 const SUPABASE_URL = "https://yfbtnxvxjbdstbzzwspx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_E4-BiiPOZDLcBZkf6UnR8g_XLVcxLCj";
 const UPLOAD_FUNCTION = `${SUPABASE_URL}/functions/v1/smooth-api`;
@@ -23,148 +42,225 @@ const UPLOAD_FUNCTION = `${SUPABASE_URL}/functions/v1/smooth-api`;
 let currentUser = null;
 let siteSettings = { whatsapp: "", telegram: "", contact: "" };
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[c]));
 
-function view(id) {
-  document.querySelectorAll(".view").forEach(x =>
-    x.classList.toggle("hidden", x.id !== id)
-  );
+const isAdmin = () => !!currentUser && ADMIN_UIDS.includes(currentUser.uid);
+
+function bind(id, event, handler) {
+  const element = $(id);
+  if (element) element.addEventListener(event, handler);
 }
 
-document.querySelectorAll("[data-view]").forEach(b =>
-  b.addEventListener("click", () => view(b.dataset.view))
-);
-
-$("refreshPosts").onclick = loadPosts;
-
-$("showLogin").onclick = () => {
-  $("loginForm").classList.remove("hidden");
-  $("registerForm").classList.add("hidden");
-  $("showLogin").classList.add("primary");
-  $("showRegister").classList.remove("primary");
-};
-
-$("showRegister").onclick = () => {
-  $("registerForm").classList.remove("hidden");
-  $("loginForm").classList.add("hidden");
-  $("showRegister").classList.add("primary");
-  $("showLogin").classList.remove("primary");
-};
-
-async function loadSettings() {
+function getList(key) {
   try {
-    const s = await getDoc(doc(db, "site", "settings"));
-    if (s.exists()) siteSettings = { ...siteSettings, ...s.data() };
+    const value = JSON.parse(sessionStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveList(key, value) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
     console.warn(e);
   }
-
-  $("whatsappLink").href = siteSettings.whatsapp || "https://whatsapp.com";
-  $("telegramLink").href = siteSettings.telegram || "https://t.me";
-  $("contactLink").href = siteSettings.contact
-    ? "https://wa.me/" + siteSettings.contact.replace(/\D/g, "")
-    : "https://wa.me/";
 }
+
+function view(id) {
+  document.querySelectorAll(".view").forEach(element => {
+    element.classList.toggle("hidden", element.id !== id);
+  });
+}
+
+
+// NAVIGATION
+
+document.querySelectorAll("[data-view]").forEach(button => {
+  button.addEventListener("click", () => view(button.dataset.view));
+});
+
+bind("refreshPosts", "click", loadPosts);
+
+
+// LOGIN / REGISTER FORM SWITCH
+
+bind("showLogin", "click", () => {
+  $("loginForm")?.classList.remove("hidden");
+  $("registerForm")?.classList.add("hidden");
+  $("showLogin")?.classList.add("primary");
+  $("showRegister")?.classList.remove("primary");
+});
+
+bind("showRegister", "click", () => {
+  $("registerForm")?.classList.remove("hidden");
+  $("loginForm")?.classList.add("hidden");
+  $("showRegister")?.classList.add("primary");
+  $("showLogin")?.classList.remove("primary");
+});
+
+
+// SITE SETTINGS
+
+async function loadSettings() {
+  try {
+    const snapshot = await getDoc(doc(db, "site", "settings"));
+    if (snapshot.exists()) {
+      siteSettings = { ...siteSettings, ...snapshot.data() };
+    }
+  } catch (e) {
+    console.warn("Settings error:", e);
+  }
+
+  if ($("whatsappLink")) {
+    $("whatsappLink").href = siteSettings.whatsapp || "https://whatsapp.com";
+  }
+
+  if ($("telegramLink")) {
+    $("telegramLink").href = siteSettings.telegram || "https://t.me";
+  }
+
+  if ($("contactLink")) {
+    const number = String(siteSettings.contact || "").replace(/\D/g, "");
+    $("contactLink").href = number ? `https://wa.me/${number}` : "https://wa.me/";
+  }
+}
+
+
+// LOAD POSTS
 
 async function loadPosts() {
   const box = $("posts");
+  if (!box) return;
+
   box.innerHTML = '<p class="muted">पोस्ट लोड हो रही हैं…</p>';
 
   try {
-    const snap = await getDocs(
+    const snapshot = await getDocs(
       query(collection(db, "posts"), orderBy("createdAt", "desc"))
     );
 
-    if (snap.empty) {
+    if (snapshot.empty) {
       box.innerHTML = '<p class="muted">अभी कोई पोस्ट नहीं है।</p>';
       return;
     }
 
+    const posts = snapshot.docs.sort((a, b) =>
+      Number(!!b.data().pinned) - Number(!!a.data().pinned)
+    );
+
     box.innerHTML = "";
-    const sortedPosts = snap.docs.sort((a, b) =>
-  Number(!!b.data().pinned) - Number(!!a.data().pinned)
-);
+
+    const viewed = getList("viewedPosts");
     const postIds = [];
-    if (!sessionStorage.getItem("viewedPosts")) {
-  sessionStorage.setItem("viewedPosts", JSON.stringify([]));
-}
 
-const viewedPosts = JSON.parse(sessionStorage.getItem("viewedPosts"));
+    posts.forEach(postDoc => {
+      const postId = postDoc.id;
+      const post = postDoc.data();
+      postIds.push(postId);
 
-    sortedPosts.forEach(d => {
-      const p = d.data();
-      const views = Number(p.views || 0);
-      const isAdmin = currentUser && ADMIN_UIDS.includes(currentUser.uid);
-      postIds.push(d.id);
-      if (!viewedPosts.includes(d.id)) {
-  updateDoc(doc(db, "posts", d.id), {
-    views: increment(1)
-  }).then(() => {
-    viewedPosts.push(d.id);
-    sessionStorage.setItem("viewedPosts", JSON.stringify(viewedPosts));
-  }).catch(console.error);
-}
+      const views = Number(post.views || 0);
+      const likes = Number(post.likes || 0);
 
-     const el = document.createElement("article");
-      el.className = "post";
-      el.innerHTML = `
+      // Logged-in user view count
+      if (auth.currentUser && !viewed.includes(postId)) {
+        updateDoc(doc(db, "posts", postId), {
+          views: increment(1)
+        }).then(() => {
+          viewed.push(postId);
+          saveList("viewedPosts", viewed);
+        }).catch(console.warn);
+      }
+
+      const date = post.createdAt?.toDate
+        ? post.createdAt.toDate().toLocaleString("hi-IN")
+        : "नई पोस्ट";
+
+      const article = document.createElement("article");
+      article.className = "post";
+
+      article.innerHTML = `
         <div class="postmeta">
           <span>🪷 MATKA GURUJI</span>
-          <span>${p.createdAt?.toDate ? p.createdAt.toDate().toLocaleString("hi-IN") : "नई पोस्ट"}</span>
+          <span>${esc(date)}</span>
         </div>
-        <h3>${esc(p.title)}</h3>
+
+        ${post.pinned ? "<p>📌 पिन की गई पोस्ट</p>" : ""}
+
+        <h3>${esc(post.title)}</h3>
         <p class="post-views">👁️ ${views} Views</p>
-        <p>${esc(p.body)}</p>
-        ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="पोस्ट फोटो">` : ""}
-        
-<div class="postactions">
-  <button data-copy="${esc(d.id)}">📋 Copy</button>
-  <button data-share="${esc(d.id)}">↗ Share</button>
-  <button data-like="${esc(d.id)}">❤️ Like ${p.likes || 0}</button>
-  ${isAdmin ? `
-    <button data-edit-post="${esc(d.id)}">✏️ Edit</button>
-    <button data-delete-post="${esc(d.id)}">🗑️ Delete</button>
-    <button data-pin-post="${esc(d.id)}">${p.pinned ? "📌 Unpin" : "📌 Pin"}</button>
-  ` : ""}
-</div>
+        <p>${esc(post.body)}</p>
+
+        ${post.imageUrl ? `
+          <img src="${esc(post.imageUrl)}" alt="पोस्ट फोटो" loading="lazy">
+        ` : ""}
+
+        <div class="postactions">
+          <button data-copy="${esc(postId)}">📋 Copy</button>
+          <button data-share="${esc(postId)}">↗ Share</button>
+          <button data-like="${esc(postId)}">❤️ Like ${likes}</button>
+
+          ${isAdmin() ? `
+            <button data-edit-post="${esc(postId)}">✏️ Edit</button>
+            <button data-delete-post="${esc(postId)}">🗑️ Delete</button>
+            <button data-pin-post="${esc(postId)}">
+              ${post.pinned ? "📌 Unpin" : "📌 Pin"}
+            </button>
+          ` : ""}
+        </div>
 
         <div class="comments-area">
           <h3>💬 कमेंट और रिप्लाई</h3>
-          <div id="comments-${esc(d.id)}">लोड हो रहे हैं…</div>
-          <textarea id="comment-input-${esc(d.id)}" rows="2" placeholder="अपना कमेंट लिखें…"></textarea>
-          <button data-add-comment="${esc(d.id)}">कमेंट भेजें</button>
+          <div id="comments-${esc(postId)}">लोड हो रहे हैं…</div>
+          <textarea id="comment-input-${esc(postId)}" rows="2"
+            placeholder="अपना कमेंट लिखें…"></textarea>
+          <button data-add-comment="${esc(postId)}">कमेंट भेजें</button>
         </div>
       `;
-      box.appendChild(el);
+
+      box.appendChild(article);
     });
 
-    box.querySelectorAll("[data-copy]").forEach(b => {
-      b.onclick = async () => {
+
+    // COPY
+
+    box.querySelectorAll("[data-copy]").forEach(button => {
+      button.onclick = async () => {
         try {
-          const d = await getDoc(doc(db, "posts", b.dataset.copy));
-          const p = d.data();
-          await navigator.clipboard.writeText(p.title + "\n" + p.body);
+          const snap = await getDoc(doc(db, "posts", button.dataset.copy));
+          if (!snap.exists()) return alert("पोस्ट नहीं मिली।");
+
+          const p = snap.data();
+          await navigator.clipboard.writeText(`${p.title || ""}\n${p.body || ""}`);
           alert("पोस्ट कॉपी हो गई।");
-        } catch {
+        } catch (e) {
           alert("कॉपी नहीं हो पाई।");
         }
       };
     });
 
-    box.querySelectorAll("[data-share]").forEach(b => {
-      b.onclick = async () => {
+
+    // SHARE
+
+    box.querySelectorAll("[data-share]").forEach(button => {
+      button.onclick = async () => {
         try {
-          const d = await getDoc(doc(db, "posts", b.dataset.share));
-          const p = d.data();
+          const snap = await getDoc(doc(db, "posts", button.dataset.share));
+          if (!snap.exists()) return alert("पोस्ट नहीं मिली।");
+
+          const p = snap.data();
           const data = {
-            title: p.title,
-            text: p.title + "\n" + p.body,
+            title: p.title || "MATKA GURUJI",
+            text: `${p.title || ""}\n${p.body || ""}`,
             url: location.href
           };
-          if (navigator.share) await navigator.share(data);
-          else {
+
+          if (navigator.share) {
+            await navigator.share(data);
+          } else {
             await navigator.clipboard.writeText(data.text);
             alert("पोस्ट कॉपी हो गई।");
           }
@@ -174,29 +270,65 @@ const viewedPosts = JSON.parse(sessionStorage.getItem("viewedPosts"));
       };
     });
 
-    box.querySelectorAll("[data-like]").forEach(b => {
-      
-    // EDIT POST
-    box.querySelectorAll("[data-edit-post]").forEach(b => {
-      b.onclick = async () => {
-        const postId = b.dataset.editPost;
-        const postDoc = await getDoc(doc(db, "posts", postId));
-        if (!postDoc.exists()) return alert("पोस्ट नहीं मिली।");
 
-        const post = postDoc.data();
-        const title = prompt("नया शीर्षक लिखें:", post.title || "");
-        if (title === null) return;
+    // LIKE
 
-        const body = prompt("नया पोस्ट टेक्स्ट लिखें:", post.body || "");
-        if (body === null || !title.trim() || !body.trim()) {
-          return alert("शीर्षक और टेक्स्ट खाली नहीं हो सकते।");
+    box.querySelectorAll("[data-like]").forEach(button => {
+      button.onclick = async () => {
+        if (!auth.currentUser) {
+          return alert("Like करने के लिए लॉगिन करें।");
+        }
+
+        const postId = button.dataset.like;
+        const key = "likedPosts_" + auth.currentUser.uid;
+        const liked = getList(key);
+
+        if (liked.includes(postId)) {
+          return alert("आप इस session में यह पोस्ट Like कर चुके हैं।");
         }
 
         try {
           await updateDoc(doc(db, "posts", postId), {
+            likes: increment(1)
+          });
+
+          liked.push(postId);
+          saveList(key, liked);
+          await loadPosts();
+        } catch (e) {
+          alert("Like नहीं हो पाया: " + e.message);
+        }
+      };
+    });
+
+
+    // EDIT POST
+
+    box.querySelectorAll("[data-edit-post]").forEach(button => {
+      button.onclick = async () => {
+        if (!isAdmin()) return alert("केवल एडमिन यह कर सकता है।");
+
+        try {
+          const postId = button.dataset.editPost;
+          const snap = await getDoc(doc(db, "posts", postId));
+          if (!snap.exists()) return alert("पोस्ट नहीं मिली।");
+
+          const post = snap.data();
+          const title = prompt("नया शीर्षक:", post.title || "");
+          if (title === null) return;
+
+          const body = prompt("नया पोस्ट टेक्स्ट:", post.body || "");
+          if (body === null) return;
+
+          if (!title.trim() || !body.trim()) {
+            return alert("शीर्षक और टेक्स्ट खाली नहीं हो सकते।");
+          }
+
+          await updateDoc(doc(db, "posts", postId), {
             title: title.trim(),
             body: body.trim()
           });
+
           await loadPosts();
           alert("पोस्ट अपडेट हो गई।");
         } catch (e) {
@@ -205,13 +337,16 @@ const viewedPosts = JSON.parse(sessionStorage.getItem("viewedPosts"));
       };
     });
 
+
     // DELETE POST
-    box.querySelectorAll("[data-delete-post]").forEach(b => {
-      b.onclick = async () => {
+
+    box.querySelectorAll("[data-delete-post]").forEach(button => {
+      button.onclick = async () => {
+        if (!isAdmin()) return alert("केवल एडमिन यह कर सकता है।");
         if (!confirm("क्या आप यह पोस्ट डिलीट करना चाहते हैं?")) return;
 
         try {
-          await deleteDoc(doc(db, "posts", b.dataset.deletePost));
+          await deleteDoc(doc(db, "posts", button.dataset.deletePost));
           await loadPosts();
           alert("पोस्ट डिलीट हो गई।");
         } catch (e) {
@@ -220,56 +355,58 @@ const viewedPosts = JSON.parse(sessionStorage.getItem("viewedPosts"));
       };
     });
 
-    // PIN / UNPIN POST
-    box.querySelectorAll("[data-pin-post]").forEach(b => {
-      b.onclick = async () => {
+
+    // PIN / UNPIN
+
+    box.querySelectorAll("[data-pin-post]").forEach(button => {
+      button.onclick = async () => {
+        if (!isAdmin()) return alert("केवल एडमिन यह कर सकता है।");
+
         try {
-          const postId = b.dataset.pinPost;
-          const postDoc = await getDoc(doc(db, "posts", postId));
-          if (!postDoc.exists()) return;
+          const postId = button.dataset.pinPost;
+          const snap = await getDoc(doc(db, "posts", postId));
+          if (!snap.exists()) return alert("पोस्ट नहीं मिली।");
 
           await updateDoc(doc(db, "posts", postId), {
-            pinned: !postDoc.data().pinned
+            pinned: !snap.data().pinned
           });
 
           await loadPosts();
         } catch (e) {
-          alert("Pin बदल नहीं पाया: " + e.message);
-        }
-      };
-    });
-      
-      b.onclick = async () => {
-        if (!auth.currentUser) return alert("Like करने के लिए लॉगिन करें।");
-        try {
-          await updateDoc(doc(db, "posts", b.dataset.like), {
-            likes: increment(1)
-          });
-          await loadPosts();
-        } catch (e) {
-          alert("Like नहीं हो पाया: " + e.message);
+          alert("Pin नहीं बदल पाया: " + e.message);
         }
       };
     });
 
-    box.querySelectorAll("[data-add-comment]").forEach(b => {
-      b.onclick = () => addComment(b.dataset.addComment);
+
+    // ADD COMMENT
+
+    box.querySelectorAll("[data-add-comment]").forEach(button => {
+      button.onclick = () => addComment(button.dataset.addComment);
     });
 
     await Promise.all(postIds.map(loadComments));
+
   } catch (e) {
-    console.error(e);
+    console.error("Posts load error:", e);
     box.innerHTML = '<p class="muted">पोस्ट लोड नहीं हुईं। Firestore सेटअप और Rules जाँचें।</p>';
   }
 }
 
+
+// ADD COMMENT / REPLY
+
 async function addComment(postId, parentId = null) {
   try {
-    if (!auth.currentUser) return alert("कमेंट करने के लिए पहले लॉगिन करें।");
+    if (!auth.currentUser) {
+      return alert("कमेंट करने के लिए पहले लॉगिन करें।");
+    }
 
     const input = $(parentId
       ? `reply-input-${parentId}`
       : `comment-input-${postId}`);
+
+    if (!input) return;
 
     const text = input.value.trim();
 
@@ -287,10 +424,14 @@ async function addComment(postId, parentId = null) {
 
     input.value = "";
     await loadComments(postId);
+
   } catch (e) {
     alert("कमेंट नहीं भेजा गया: " + e.message);
   }
 }
+
+
+// LOAD COMMENTS
 
 async function loadComments(postId) {
   const box = $(`comments-${postId}`);
@@ -301,9 +442,14 @@ async function loadComments(postId) {
       query(collection(db, "comments"), where("postId", "==", postId))
     );
 
-    const comments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const comments = snap.docs.map(d => ({
+      id: d.id,
+      ...d.data()
+    }));
+
     comments.sort((a, b) =>
-      (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0)
+      (a.createdAt?.toMillis?.() || 0) -
+      (b.createdAt?.toMillis?.() || 0)
     );
 
     const mains = comments.filter(c => !c.parentId);
@@ -313,61 +459,82 @@ async function loadComments(postId) {
       return;
     }
 
-    box.innerHTML = mains.map(c => {
-      const replies = comments.filter(r => r.parentId === c.id);
+    box.innerHTML = mains.map(comment => {
+      const replies = comments.filter(r => r.parentId === comment.id);
+
       const canManage = auth.currentUser &&
-        (auth.currentUser.uid === c.userId ||
-         ADMIN_UIDS.includes(auth.currentUser.uid));
+        (auth.currentUser.uid === comment.userId || isAdmin());
 
       return `
         <div class="comment">
-          <b>👤 ${esc(c.userName)}</b>
-          <p>${esc(c.text)}</p>
+          <b>👤 ${esc(comment.userName)}</b>
+          <p>${esc(comment.text)}</p>
+
           ${canManage ? `
-            <button data-edit-comment="${c.id}">✏️ Edit</button>
-            <button data-delete-comment="${c.id}">🗑️ Delete</button>
+            <button data-edit-comment="${esc(comment.id)}">✏️ Edit</button>
+            <button data-delete-comment="${esc(comment.id)}">🗑️ Delete</button>
           ` : ""}
+
           <div class="replies">
-            ${replies.map(r => {
-              const canEdit = auth.currentUser &&
-                (auth.currentUser.uid === r.userId ||
-                 ADMIN_UIDS.includes(auth.currentUser.uid));
+            ${replies.map(reply => {
+              const canEditReply = auth.currentUser &&
+                (auth.currentUser.uid === reply.userId || isAdmin());
 
               return `
                 <div class="reply">
-                  <b>↳ ${esc(r.userName)}</b>
-                  <p>${esc(r.text)}</p>
-                  ${canEdit ? `
-                    <button data-edit-comment="${r.id}">✏️ Edit</button>
-                    <button data-delete-comment="${r.id}">🗑️ Delete</button>
+                  <b>↳ ${esc(reply.userName)}</b>
+                  <p>${esc(reply.text)}</p>
+
+                  ${canEditReply ? `
+                    <button data-edit-comment="${esc(reply.id)}">✏️ Edit</button>
+                    <button data-delete-comment="${esc(reply.id)}">🗑️ Delete</button>
                   ` : ""}
                 </div>
               `;
             }).join("")}
           </div>
-          <textarea id="reply-input-${c.id}" rows="2" placeholder="रिप्लाई लिखें…"></textarea>
-          <button data-reply-comment="${c.id}" data-post="${postId}">रिप्लाई भेजें</button>
+
+          <textarea id="reply-input-${esc(comment.id)}" rows="2"
+            placeholder="रिप्लाई लिखें…"></textarea>
+
+          <button data-reply-comment="${esc(comment.id)}"
+            data-post="${esc(postId)}">रिप्लाई भेजें</button>
         </div>
       `;
     }).join("");
 
-    box.querySelectorAll("[data-reply-comment]").forEach(b => {
-      b.onclick = () => addComment(b.dataset.post, b.dataset.replyComment);
+
+    // REPLY BUTTONS
+
+    box.querySelectorAll("[data-reply-comment]").forEach(button => {
+      button.onclick = () => addComment(
+        button.dataset.post,
+        button.dataset.replyComment
+      );
     });
 
-    box.querySelectorAll("[data-edit-comment]").forEach(b => {
-      b.onclick = async () => {
-        const id = b.dataset.editComment;
-        const old = comments.find(c => c.id === id);
-        const updated = prompt("कमेंट बदलें:", old?.text || "");
 
+    // EDIT COMMENT
+
+    box.querySelectorAll("[data-edit-comment]").forEach(button => {
+      button.onclick = async () => {
+        const id = button.dataset.editComment;
+        const old = comments.find(c => c.id === id);
+
+        if (!old) return;
+
+        const updated = prompt("कमेंट बदलें:", old.text || "");
         if (updated === null || !updated.trim()) return;
-        if (updated.length > 1000) return alert("कमेंट 1000 अक्षरों से छोटा रखें।");
+
+        if (updated.trim().length > 1000) {
+          return alert("कमेंट 1000 अक्षरों से छोटा रखें।");
+        }
 
         try {
           await updateDoc(doc(db, "comments", id), {
             text: updated.trim()
           });
+
           await loadComments(postId);
         } catch (e) {
           alert("कमेंट एडिट नहीं हुआ: " + e.message);
@@ -375,39 +542,53 @@ async function loadComments(postId) {
       };
     });
 
-    box.querySelectorAll("[data-delete-comment]").forEach(b => {
-      b.onclick = async () => {
+
+    // DELETE COMMENT
+
+    box.querySelectorAll("[data-delete-comment]").forEach(button => {
+      button.onclick = async () => {
         if (!confirm("क्या आप यह कमेंट डिलीट करना चाहते हैं?")) return;
 
         try {
-          await deleteDoc(doc(db, "comments", b.dataset.deleteComment));
+          await deleteDoc(doc(db, "comments", button.dataset.deleteComment));
           await loadComments(postId);
         } catch (e) {
           alert("कमेंट डिलीट नहीं हुआ: " + e.message);
         }
       };
     });
+
   } catch (e) {
-    console.error(e);
+    console.error("Comments error:", e);
     box.innerHTML = '<p class="muted">कमेंट लोड नहीं हुए।</p>';
   }
 }
 
-$("register").onclick = async () => {
+
+// REGISTER
+
+bind("register", "click", async () => {
   try {
-    const name = $("name").value.trim();
-    const phone = $("phone").value.trim();
-    const email = $("email").value.trim();
-    const password = $("password").value;
+    const name = $("name")?.value.trim() || "";
+    const phone = $("phone")?.value.trim() || "";
+    const email = $("email")?.value.trim() || "";
+    const password = $("password")?.value || "";
 
     if (!name || !phone || !email || password.length < 8) {
       throw Error("नाम, मोबाइल, ईमेल भरें और कम से कम 8 अक्षर का पासवर्ड रखें।");
     }
 
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(cred.user, { displayName: name });
+    const credential = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
 
-    await setDoc(doc(db, "users", cred.user.uid), {
+    await updateProfile(credential.user, {
+      displayName: name
+    });
+
+    await setDoc(doc(db, "users", credential.user.uid), {
       name,
       phone,
       email,
@@ -415,50 +596,87 @@ $("register").onclick = async () => {
       role: "user"
     });
 
-    $("authStatus").textContent = "अकाउंट बन गया और लॉगिन हो गया।";
+    setText("authStatus", "अकाउंट बन गया और लॉगिन हो गया।");
+
   } catch (e) {
-    $("authStatus").textContent = e.message;
+    setText("authStatus", e.message);
   }
-};
+});
 
-$("login").onclick = async () => {
+
+// LOGIN
+
+bind("login", "click", async () => {
   try {
-    const email = $("loginEmail").value.trim();
-    const password = $("loginPassword").value;
+    const email = $("loginEmail")?.value.trim() || "";
+    const password = $("loginPassword")?.value || "";
 
-    if (!email || !password) throw Error("ईमेल और पासवर्ड भरें।");
+    if (!email || !password) {
+      throw Error("ईमेल और पासवर्ड भरें।");
+    }
 
     await signInWithEmailAndPassword(auth, email, password);
-    $("authStatus").textContent = "लॉगिन सफल।";
+    setText("authStatus", "लॉगिन सफल।");
+
   } catch (e) {
-    $("authStatus").textContent = e.message;
+    setText("authStatus", e.message);
   }
-};
-
-$("logout").onclick = () => signOut(auth);
-
-onAuthStateChanged(auth, u => {
-  currentUser = u;
-
-  $("authStatus").textContent = u
-    ? `लॉगिन: ${u.email}`
-    : "आप लॉगिन नहीं हैं।";
-
-  const admin = !!u && ADMIN_UIDS.includes(u.uid);
-  $("adminTools").classList.toggle("hidden", !admin);
-  $("adminLocked").classList.toggle("hidden", admin);
-
-  loadPosts();
-  if (admin) loadStats();
 });
+
+
+// LOGOUT
+
+bind("logout", "click", () => {
+  signOut(auth).catch(e => alert(e.message));
+});
+
+
+// AUTH STATE
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+
+  setText(
+    "authStatus",
+    user ? `लॉगिन: ${user.email}` : "आप लॉगिन नहीं हैं।"
+  );
+
+  const admin = isAdmin();
+
+  $("adminTools")?.classList.toggle("hidden", !admin);
+  $("adminLocked")?.classList.toggle("hidden", admin);
+
+  await loadPosts();
+
+  if (admin) {
+    await loadStats();
+  }
+});
+
+
+// IMAGE UPLOAD
 
 async function uploadImage(file) {
   if (!file) return "";
-  if (!auth.currentUser) throw Error("पहले एडमिन लॉगिन करें।");
-  if (file.size > 8 * 1024 * 1024) throw Error("फोटो 8 MB से छोटी रखें।");
 
-  const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-  if (!allowed.includes(file.type)) throw Error("केवल JPG, PNG, WEBP या GIF फोटो चुनें।");
+  if (!auth.currentUser || !isAdmin()) {
+    throw Error("पहले एडमिन लॉगिन करें।");
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    throw Error("फोटो 8 MB से छोटी रखें।");
+  }
+
+  const allowed = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!allowed.includes(file.type)) {
+    throw Error("केवल JPG, PNG, WEBP या GIF फोटो चुनें।");
+  }
 
   const token = await auth.currentUser.getIdToken();
 
@@ -475,22 +693,34 @@ async function uploadImage(file) {
   });
 
   const result = await response.json();
-  if (!response.ok) throw Error(result.error || "फोटो अपलोड नहीं हुई।");
+
+  if (!response.ok) {
+    throw Error(result.error || "फोटो अपलोड नहीं हुई।");
+  }
+
+  if (!result.imageUrl) {
+    throw Error("अपलोड से फोटो लिंक नहीं मिला।");
+  }
 
   return result.imageUrl;
 }
 
-$("publish").onclick = async () => {
+
+// PUBLISH POST
+
+bind("publish", "click", async () => {
   try {
-    if (!currentUser || !ADMIN_UIDS.includes(currentUser.uid)) {
+    if (!isAdmin()) {
       throw Error("केवल एडमिन पोस्ट प्रकाशित कर सकता है।");
     }
 
-    const title = $("postTitle").value.trim();
-    const body = $("postBody").value.trim();
-    const file = $("postImage").files[0];
+    const title = $("postTitle")?.value.trim() || "";
+    const body = $("postBody")?.value.trim() || "";
+    const file = $("postImage")?.files?.[0] || null;
 
-    if (!title || !body) throw Error("शीर्षक और पोस्ट टेक्स्ट भरें।");
+    if (!title || !body) {
+      throw Error("शीर्षक और पोस्ट टेक्स्ट भरें।");
+    }
 
     const imageUrl = file ? await uploadImage(file) : "";
 
@@ -499,6 +729,8 @@ $("publish").onclick = async () => {
       body,
       imageUrl,
       likes: 0,
+      views: 0,
+      pinned: false,
       createdAt: serverTimestamp(),
       createdBy: currentUser.uid
     });
@@ -508,49 +740,76 @@ $("publish").onclick = async () => {
     $("postImage").value = "";
 
     await loadPosts();
-    alert("पोस्ट प्रकाशित हो गई।");
-  } catch (e) {
-    alert(e.message);
-  }
-};
+    await loadStats();
 
-$("saveSettings").onclick = async () => {
+    alert("पोस्ट प्रकाशित हो गई।");
+
+  } catch (e) {
+    alert("पोस्ट प्रकाशित नहीं हुई: " + e.message);
+  }
+});
+
+
+// SAVE SETTINGS
+
+bind("saveSettings", "click", async () => {
   try {
-    if (!currentUser || !ADMIN_UIDS.includes(currentUser.uid)) {
+    if (!isAdmin()) {
       throw Error("केवल एडमिन सेटिंग बदल सकता है।");
     }
 
     await setDoc(doc(db, "site", "settings"), {
-      whatsapp: $("setWhatsapp").value.trim(),
-      telegram: $("setTelegram").value.trim(),
-      contact: $("setContact").value.trim()
+      whatsapp: $("setWhatsapp")?.value.trim() || "",
+      telegram: $("setTelegram")?.value.trim() || "",
+      contact: $("setContact")?.value.trim() || ""
     }, { merge: true });
 
     await loadSettings();
     alert("लिंक सेव हो गए।");
+
   } catch (e) {
-    alert(e.message);
+    alert("सेटिंग सेव नहीं हुई: " + e.message);
   }
-};
+});
+
+
+// ADMIN DASHBOARD STATS
 
 async function loadStats() {
+  if (!isAdmin()) return;
+
   try {
     const [users, posts] = await Promise.all([
       getDocs(collection(db, "users")),
       getDocs(collection(db, "posts"))
     ]);
 
-    $("userCount").textContent = users.size;
-    $("postCount").textContent = posts.size;
+    let totalViews = 0;
+
+    posts.forEach(post => {
+      totalViews += Number(post.data().views || 0);
+    });
+
+    if ($("userCount")) $("userCount").textContent = users.size;
+    if ($("postCount")) $("postCount").textContent = posts.size;
+    if ($("totalViews")) $("totalViews").textContent = totalViews;
+
   } catch (e) {
-    console.warn(e);
+    console.error("Dashboard stats error:", e);
   }
 }
 
-$("enableNotifications").onclick = () => {
-  $("notifStatus").textContent =
-    "Push notification के लिए अगला चरण Firebase Cloud Messaging सेटअप है।";
-};
 
-loadSettings();
-loadPosts();
+// NOTIFICATION PLACEHOLDER
+
+bind("enableNotifications", "click", () => {
+  setText(
+    "notifStatus",
+    "Push notification के लिए Firebase Cloud Messaging का अलग सेटअप बाकी है।"
+  );
+});
+
+
+// INITIAL SETTINGS LOAD
+
+loadSettings().catch(console.error);
