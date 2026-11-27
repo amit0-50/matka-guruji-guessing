@@ -1,5 +1,6 @@
 
 import { firebaseConfig } from "./firebase-config.js";
+console.log("MATKA GURUJI JS LOADED");
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
