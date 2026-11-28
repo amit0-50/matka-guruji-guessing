@@ -139,4 +139,30 @@
   border-radius: 20px;
   margin-top: 5px;
 }
+/* Comment box compact design */
+.comments-area > textarea,
+.comment > textarea {
+  display: inline-block !important;
+  width: calc(100% - 105px) !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 10px 14px !important;
+  border-radius: 22px !important;
+  resize: none !important;
+  vertical-align: middle;
+  box-sizing: border-box;
+  font-size: 14px;
+}
 
+.comments-area > button[data-add-comment],
+.comment > button[data-reply-comment] {
+  display: inline-block !important;
+  width: 95px;
+  height: 40px;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border-radius: 22px;
+  vertical-align: middle;
+  font-size: 12px;
+}
