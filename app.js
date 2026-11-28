@@ -658,9 +658,24 @@ onAuthStateChanged(auth, async user => {
   );
 
   const admin = isAdmin();
+
   $("adminNav")?.classList.toggle("hidden", !admin);
   $("adminTools")?.classList.toggle("hidden", !admin);
   $("adminLocked")?.classList.toggle("hidden", admin);
+
+  if (user) {
+    // लॉगिन या रजिस्ट्रेशन सफल होने पर Home
+    view("home");
+  } else {
+    // लॉगआउट या नया विज़िटर: Register पहले दिखेगा
+    view("account");
+
+    $("registerForm")?.classList.remove("hidden");
+    $("loginForm")?.classList.add("hidden");
+
+    $("showRegister")?.classList.add("primary");
+    $("showLogin")?.classList.remove("primary");
+  }
 
   await loadPosts();
 
