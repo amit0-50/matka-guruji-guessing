@@ -228,7 +228,8 @@ async function loadPosts() {
           <h3>💬 कमेंट और रिप्लाई</h3>
           <div id="comments-${esc(postId)}">लोड हो रहे हैं…</div>
           <textarea id="comment-input-${esc(postId)}" rows="2"
-            placeholder="अपना कमेंट लिखें…"></textarea>
+  maxlength="60" style="resize:none"
+  placeholder="अपना कमेंट लिखें…"></textarea>
           <button data-add-comment="${esc(postId)}">कमेंट भेजें</button>
         </div>
       `;
@@ -423,7 +424,7 @@ async function addComment(postId, parentId = null) {
     const text = input.value.trim();
 
     if (!text) return alert("कमेंट खाली नहीं हो सकता।");
-    if (text.length > 1000) return alert("कमेंट 1000 अक्षरों से छोटा रखें।");
+    if (text.length > 60) return alert("कमेंट अधिकतम 60 अक्षरों का हो सकता है।");
 
     await addDoc(collection(db, "comments"), {
       postId,
@@ -508,6 +509,7 @@ async function loadComments(postId) {
 
           ${isAdmin() ? `
   <textarea id="reply-input-${esc(comment.id)}" rows="2"
+    maxlength="60" style="resize:none"
     placeholder="रिप्लाई लिखें…"></textarea>
 
   <button data-reply-comment="${esc(comment.id)}"
@@ -540,8 +542,8 @@ async function loadComments(postId) {
         const updated = prompt("कमेंट बदलें:", old.text || "");
         if (updated === null || !updated.trim()) return;
 
-        if (updated.trim().length > 1000) {
-          return alert("कमेंट 1000 अक्षरों से छोटा रखें।");
+        if (updated.trim().length > 60) {
+  return alert("कमेंट अधिकतम 60 अक्षरों का हो सकता है।");
         }
 
         try {
